@@ -448,6 +448,12 @@ constructor_args:
 
 Quote anything beyond float64's exact range, or YAML will round it before
 SoroForge sees it. The `xdr` type accepts a pre-encoded `ScVal`, so a type not
+covered here can still be passed by encoding it first:
+
+```yaml
+constructor_args:
+  - {type: xdr, value: "AAAAAwAAAAE="}
+```
 listed here is never a hard block.
 
 Adding a type means one case in

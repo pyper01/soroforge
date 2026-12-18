@@ -1113,15 +1113,66 @@ func ExampleParseCLIArgs() {
 }
 
 func TestParseCLIArgs(t *testing.T) {
-	args, err := ParseCLIArgs([]string{"u32:7", "string:test", "void"})
-	require.NoError(t, err)
-	require.Len(t, args, 3)
-	assert.Equal(t, ArgU32, args[0].Type)
-	assert.Equal(t, ArgString, args[1].Type)
-	assert.Equal(t, ArgVoid, args[2].Type)
+	tests := []struct {
+		name      string
+		input     []string
+		wantLen   int
+		wantTypes []string
+		wantErr   string
+	}{
+		{
+			name:      "valid mixed types",
+			input:     []string{"u32:7", "string:test", "void"},
+			wantLen:   3,
+			wantTypes: []string{ArgU32, ArgString, ArgVoid},
+		},
+		{
+			name:    "empty slice",
+			input:   []string{},
+			wantLen: 0,
+		},
+		{
+			name:    "nil slice",
+			input:   nil,
+			wantLen: 0,
+		},
+		{
+			name:      "boundary empty string value",
+			input:     []string{"string:", "u32:0"},
+			wantLen:   2,
+			wantTypes: []string{ArgString, ArgU32},
+		},
+		{
+			name:    "invalid arg at index 1",
+			input:   []string{"u32:7", "bad"},
+			wantErr: "arg[1]",
+		},
+		{
+			name:    "empty arg string",
+			input:   []string{""},
+			wantErr: "arg[0]",
+		},
+		{
+			name:    "unknown type",
+			input:   []string{"u99:1"},
+			wantErr: "arg[0]",
+		},
+	}
 
-	_, err = ParseCLIArgs([]string{"u32:7", "bad"})
-	assert.ErrorContains(t, err, "arg[1]")
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			args, err := ParseCLIArgs(tc.input)
+			if tc.wantErr != "" {
+				assert.ErrorContains(t, err, tc.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			require.Len(t, args, tc.wantLen)
+			for i, wantType := range tc.wantTypes {
+				assert.Equal(t, wantType, args[i].Type)
+			}
+		})
+	}
 }
 
 func TestArgToScVal256BitIntegers(t *testing.T) {
